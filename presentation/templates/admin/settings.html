@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}System Settings · {{ app_name }}{% endblock %}
+
+{% block admin_content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+  <span>/</span>
+  <span>Settings</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">System Settings &amp; Security</h1>
+    <p class="page-subtitle">Runtime configuration summary and administrator credential management.</p>
+  </div>
+</div>
+
+<div class="grid grid-2" style="align-items:start;">
+  <section class="surface">
+    <h2 style="margin:0 0 14px;font-size:16px;font-weight:600;">Environment &amp; Database Status</h2>
+    <div class="grid" style="gap:10px;font-size:14px;">
+      <div class="surface-tight" style="display:flex;justify-content:space-between;">
+        <span>Runtime Environment</span><strong>{{ app_env }}</strong>
+      </div>
+      <div class="surface-tight" style="display:flex;justify-content:space-between;">
+        <span>Schema Version</span><strong>v{{ schema_version }}</strong>
+      </div>
+      <div class="surface-tight" style="display:flex;justify-content:space-between;">
+        <span>Session Timeout</span><strong>{{ session_minutes }} minutes</strong>
+      </div>
+      <div class="surface-tight">
+        <div class="kpi-label">SQLite Database Path</div>
+        <code style="font-size:12px;word-break:break-all;">{{ db_path }}</code>
+      </div>
+    </div>
+  </section>
+
+  <section class="surface">
+    <h2 style="margin:0 0 14px;font-size:16px;font-weight:600;">Update Administrator Password</h2>
+    <form method="post" action="{{ url_for('admin.settings') }}" class="grid" style="gap:12px;">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label">Current Password</label>
+        <input class="form-control" type="password" name="current_password" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">New Password</label>
+        <input class="form-control" type="password" name="new_password" minlength="8" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Confirm Password</label>
+        <input class="form-control" type="password" name="confirm_password" minlength="8" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Update Password</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

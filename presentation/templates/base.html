@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script src="{{ url_for('static', filename='vendor/lucide.min.js') }}"></script>
+  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+</head>
+<body>
+  {% if session.get('role') == 'ADMIN' and request.path.startswith('/admin') and request.endpoint != 'auth.admin_login' %}
+    <div class="admin-shell">
+      <aside class="admin-sidebar">
+        <a href="{{ url_for('admin.dashboard') }}" class="brand" style="padding: 4px 10px 16px;">
+          <span class="brand-mark"><i data-lucide="train-front" style="width:17px;height:17px;"></i></span>
+          <span>{{ app_name }}</span>
+        </a>
+
+        <div class="sidebar-section-label">Operations</div>
+        <a href="{{ url_for('admin.dashboard') }}" class="sidebar-link {{ 'active' if request.endpoint == 'admin.dashboard' }}">
+          <i data-lucide="layout-dashboard"></i><span>Dashboard</span>
+        </a>
+        <a href="{{ url_for('admin.passengers') }}" class="sidebar-link {{ 'active' if request.endpoint == 'admin.passengers' }}">
+          <i data-lucide="users"></i><span>Passenger Management</span>
+        </a>
+        <a href="{{ url_for('admin.trains') }}" class="sidebar-link {{ 'active' if request.endpoint == 'admin.trains' }}">
+          <i data-lucide="train-track"></i><span>Train Management</span>
+        </a>
+        <a href="{{ url_for('admin.schedules') }}" class="sidebar-link {{ 'active' if request.endpoint == 'admin.schedules' }}">
+          <i data-lucide="calendar-clock"></i><span>Schedule Management</span>
+        </a>
+        <a href="{{ url_for('admin.seats') }}" class="sidebar-link {{ 'active' if request.endpoint == 'admin.seats' }}">
+          <i data-lucide="armchair"></i><span>Seat Management</span>
+        </a>
+
+        <div class="sidebar-section-label">Reservations</div>
+        <a href="{{ url_for('admin.reservations') }}" class="sidebar-link {{ 'active' if request.endpoint in ['admin.reservations', 'admin.admin_view_ticket'] }}">
+          <i data-lucide="ticket"></i><span>Reservations</span>
+        </a>
+        <a href="{{ url_for('admin.cancellations') }}" class="sidebar-link {{ 'active' if request.endpoint == 'admin.cancellations' }}">
+          <i data-lucide="rotate-ccw"></i><span>Cancellations &amp; Refunds</span>
+        </a>
+        <a href="{{ url_for('admin.notifications') }}" class="sidebar-link {{ 'active' if request.endpoint == 'admin.notifications' }}">
+          <i data-lucide="bell"></i><span>Notifications</span>
+        </a>
+
+        <div class="sidebar-section-label">Intelligence</div>
+        <a href="{{ url_for('admin.ai_analytics') }}" class="sidebar-link {{ 'active' if request.endpoint == 'admin.ai_analytics' }}">
+          <i data-lucide="sparkles"></i><span>AI Analytics</span>
+        </a>
+        <a href="{{ url_for('admin.reports') }}" class="sidebar-link {{ 'active' if request.endpoint == 'admin.reports' }}">
+          <i data-lucide="file-spreadsheet"></i><span>Reports</span>
+        </a>
+        <a href="{{ url_for('admin.settings') }}" class="sidebar-link {{ 'active' if request.endpoint == 'admin.settings' }}">
+          <i data-lucide="settings"></i><span>Settings</span>
+        </a>
+      </aside>
+
+      <div class="admin-main">
+        <header class="admin-topbar">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="badge badge-primary">Admin Console</span>
+            <span style="font-size:13px;color:var(--text-secondary);">{{ session.get('display_name') }} ({{ session.get('display_code') }})</span>
+          </div>
+          <form method="post" action="{{ url_for('auth.logout') }}" style="margin:0;">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-secondary btn-sm">
+              <i data-lucide="log-out" style="width:15px;height:15px;"></i> Sign Out
+            </button>
+          </form>
+        </header>
+
+        <main class="admin-content">
+          {% include "components/flash_messages.html" %}
+          {% block admin_content %}{% endblock %}
+        </main>
+      </div>
+    </div>
+  {% else %}
+    <header class="top-nav">
+      <div class="top-nav-inner">
+        <a href="{{ url_for('passenger.home') }}" class="brand">
+          <span class="brand-mark"><i data-lucide="train-front" style="width:17px;height:17px;"></i></span>
+          <span>{{ app_name }}</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Passenger Navigation">
+          <a href="{{ url_for('passenger.home') }}" class="nav-link {{ 'active' if request.endpoint == 'passenger.home' }}">
+            <i data-lucide="home" style="width:15px;height:15px;"></i> Home
+          </a>
+          <a href="{{ url_for('passenger.search') }}" class="nav-link {{ 'active' if request.endpoint in ['passenger.search', 'passenger.book'] }}">
+            <i data-lucide="search" style="width:15px;height:15px;"></i> Search Trains
+          </a>
+          {% if session.get('role') == 'PASSENGER' %}
+            <a href="{{ url_for('passenger.bookings') }}" class="nav-link {{ 'active' if request.endpoint in ['passenger.bookings', 'passenger.cancel_booking'] }}">
+              <i data-lucide="briefcase" style="width:15px;height:15px;"></i> My Bookings
+            </a>
+            <a href="{{ url_for('passenger.tickets') }}" class="nav-link {{ 'active' if request.endpoint in ['passenger.tickets', 'passenger.view_ticket'] }}">
+              <i data-lucide="ticket" style="width:15px;height:15px;"></i> My Tickets
+            </a>
+            <a href="{{ url_for('passenger.notifications') }}" class="nav-link {{ 'active' if request.endpoint == 'passenger.notifications' }}">
+              <i data-lucide="bell" style="width:15px;height:15px;"></i> Notifications
+              {% if unread_notifications_count and unread_notifications_count > 0 %}
+                <span class="badge badge-primary" style="padding:1px 6px;font-size:11px;">{{ unread_notifications_count }}</span>
+              {% endif %}
+            </a>
+            <a href="{{ url_for('passenger.profile') }}" class="nav-link {{ 'active' if request.endpoint == 'passenger.profile' }}">
+              <i data-lucide="user" style="width:15px;height:15px;"></i> Profile
+            </a>
+          {% endif %}
+        </nav>
+
+        <div class="nav-actions">
+          {% if session.get('user_id') %}
+            <span style="font-size:13px;color:var(--text-secondary);">{{ session.get('display_name') }}</span>
+            <form method="post" action="{{ url_for('auth.logout') }}" style="margin:0;">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-secondary btn-sm">Sign Out</button>
+            </form>
+          {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-sm">Passenger Sign In</a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Register</a>
+            <a href="{{ url_for('auth.admin_login') }}" class="btn btn-secondary btn-sm">Admin</a>
+          {% endif %}
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      {% include "components/flash_messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  {% endif %}
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

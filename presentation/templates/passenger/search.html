@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Search Trains · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('passenger.home') }}">Home</a>
+  <span>/</span>
+  <span>Search Trains</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Search Trains</h1>
+    <p class="page-subtitle">Find trains operating on your selected route and travel date.</p>
+  </div>
+  <a href="{{ url_for('passenger.home') }}" class="btn btn-secondary btn-sm">
+    <i data-lucide="arrow-left" style="width:15px;height:15px;"></i> Back
+  </a>
+</div>
+
+<section class="surface" style="margin-bottom:22px;">
+  <form method="get" action="{{ url_for('passenger.search') }}" class="form-grid" style="align-items:end;">
+    <div class="form-group">
+      <label class="form-label" for="source_id">Origin</label>
+      <select class="form-control" id="source_id" name="source_id" required>
+        <option value="">Select origin</option>
+        {% for st in stations %}
+          <option value="{{ st.id }}" {{ 'selected' if filters.source_id == st.id }}>{{ st.city }} · {{ st.name }} ({{ st.code }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="destination_id">Destination</label>
+      <select class="form-control" id="destination_id" name="destination_id" required>
+        <option value="">Select destination</option>
+        {% for st in stations %}
+          <option value="{{ st.id }}" {{ 'selected' if filters.destination_id == st.id }}>{{ st.city }} · {{ st.name }} ({{ st.code }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="journey_date">Journey date</label>
+      <input class="form-control" type="date" id="journey_date" name="journey_date" min="{{ min_date }}" value="{{ filters.journey_date }}" required>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="travel_class">Class</label>
+      <select class="form-control" id="travel_class" name="travel_class">
+        <option value="">All Classes</option>
+        {% for tc in travel_classes %}
+          <option value="{{ tc }}" {{ 'selected' if filters.travel_class == tc }}>{{ tc }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="sort_by">Sort by</label>
+      <select class="form-control" id="sort_by" name="sort_by">
+        <option value="departure" {{ 'selected' if filters.sort_by == 'departure' }}>Earliest departure</option>
+        <option value="fare" {{ 'selected' if filters.sort_by == 'fare' }}>Lowest fare</option>
+        <option value="duration" {{ 'selected' if filters.sort_by == 'duration' }}>Shortest duration</option>
+        <option value="availability" {{ 'selected' if filters.sort_by == 'availability' }}>Most seats available</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <label style="font-size:13px;display:flex;align-items:center;gap:6px;white-space:nowrap;">
+        <input type="checkbox" name="only_available" value="1" {{ 'checked' if filters.only_available }}> Available only
+      </label>
+      <button type="submit" class="btn btn-primary" style="flex:1;">Search</button>
+    </div>
+  </form>
+</section>
+
+{% if searched and not error_message %}
+  {% if results %}
+    <div style="margin-bottom:12px;font-size:14px;color:var(--text-secondary);">
+      Showing {{ results|length }} train schedule{{ 's' if results|length != 1 }} operating on {{ filters.journey_date }}.
+    </div>
+    <div class="grid" style="gap:14px;">
+      {% for r in results %}
+        <div class="surface" style="display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;">
+          <div style="min-width:260px;flex:1;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+              <span class="badge badge-primary">{{ r.train_number }}</span>
+              <strong style="font-size:16px;">{{ r.train_name }}</strong>
+              <span class="badge {{ 'badge-warning' if r.schedule_status == 'DELAYED' else 'badge-success' }}">
+                {{ r.schedule_status }}{% if r.delay_minutes > 0 %} (+{{ r.delay_minutes }}m){% endif %}
+              </span>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px;font-size:14px;margin-top:8px;">
+              <div>
+                <strong>{{ r.departure_datetime.strftime('%H:%M') }}</strong>
+                <span style="color:var(--text-secondary);"> {{ r.source_code }}</span>
+              </div>
+              <span style="color:var(--text-secondary);font-size:12px;">— {{ r.duration_label }} —</span>
+              <div>
+                <strong>{{ r.arrival_datetime.strftime('%H:%M') }}</strong>
+                <span style="color:var(--text-secondary);"> {{ r.destination_code }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            {% for cls_name, info in r.class_summary.items() %}
+              <div class="surface-tight" style="min-width:128px;padding:10px 12px;">
+                <div style="font-size:12px;font-weight:600;">{{ cls_name }}</div>
+                <div style="font-size:15px;font-weight:600;margin:2px 0;">₹{{ "%.0f"|format(info.fare) }}</div>
+                <div style="font-size:12px;color:{{ 'var(--success)' if info.available > 0 else 'var(--error)' }};">
+                  {{ info.available }} seats left
+                </div>
+                {% if info.available > 0 %}
+                  <a href="{{ url_for('passenger.book', schedule_id=r.schedule_id, travel_class=cls_name) }}" class="btn btn-primary btn-sm" style="width:100%;margin-top:6px;">Select</a>
+                {% else %}
+                  <span class="badge badge-error" style="margin-top:6px;">Sold Out</span>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="surface" style="text-align:center;padding:36px;">
+      <i data-lucide="train-front" style="width:28px;height:28px;color:var(--text-secondary);margin-bottom:8px;"></i>
+      <h3 style="margin:0 0 6px;font-size:17px;">No trains found</h3>
+      <p style="margin:0;color:var(--text-secondary);font-size:14px;">No active trains operate on this route for the selected date and filters.</p>
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

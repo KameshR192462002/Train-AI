@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Train Management · {{ app_name }}{% endblock %}
+
+{% block admin_content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+  <span>/</span>
+  <span>Train Management</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Train &amp; Station Management</h1>
+    <p class="page-subtitle">Configure railway stations, trains, routes, operating days, and fares.</p>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:20px;align-items:start;">
+  <section class="surface">
+    <h2 style="margin:0 0 12px;font-size:16px;font-weight:600;">Add New Train</h2>
+    <form method="post" action="{{ url_for('admin.trains') }}" class="grid" style="gap:12px;">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="create_train">
+      <div class="grid grid-2" style="gap:10px;">
+        <div class="form-group">
+          <label class="form-label">Train Number</label>
+          <input class="form-control" type="text" name="train_number" required placeholder="e.g. 12609">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Train Name</label>
+          <input class="form-control" type="text" name="train_name" required placeholder="e.g. Bengaluru Express">
+        </div>
+      </div>
+      <div class="grid grid-2" style="gap:10px;">
+        <div class="form-group">
+          <label class="form-label">Source Station</label>
+          <select class="form-control" name="source_station_id" required>
+            {% for st in stations %}<option value="{{ st.id }}">{{ st.city }} ({{ st.code }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Destination Station</label>
+          <select class="form-control" name="destination_station_id" required>
+            {% for st in stations %}<option value="{{ st.id }}">{{ st.city }} ({{ st.code }})</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-4" style="gap:10px;">
+        <div class="form-group">
+          <label class="form-label">Departure</label>
+          <input class="form-control" type="time" name="departure_time" value="08:00" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Arrival</label>
+          <input class="form-control" type="time" name="arrival_time" value="14:00" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Base Fare (₹)</label>
+          <input class="form-control" type="number" step="10" min="50" name="base_fare" value="350" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Distance (km)</label>
+          <input class="form-control" type="number" min="10" name="distance_km" value="360" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Operating Days</label>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          {% for d in days %}
+            <label style="font-size:13px;display:flex;align-items:center;gap:4px;">
+              <input type="checkbox" name="operating_days" value="{{ d }}" checked> {{ d }}
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+      <label style="font-size:13px;display:flex;align-items:center;gap:6px;">
+        <input type="checkbox" name="overnight" value="1"> Overnight journey (arrives next day)
+      </label>
+      <button type="submit" class="btn btn-primary">Create Train</button>
+    </form>
+  </section>
+
+  <section class="surface">
+    <h2 style="margin:0 0 12px;font-size:16px;font-weight:600;">Add Station</h2>
+    <form method="post" action="{{ url_for('admin.trains') }}" class="grid" style="gap:12px;">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="create_station">
+      <div class="grid grid-2" style="gap:10px;">
+        <div class="form-group">
+          <label class="form-label">Station Code</label>
+          <input class="form-control" type="text" name="code" required placeholder="e.g. TVC">
+        </div>
+        <div class="form-group">
+          <label class="form-label">City</label>
+          <input class="form-control" type="text" name="city" required placeholder="Thiruvananthapuram">
+        </div>
+      </div>
+      <div class="grid grid-2" style="gap:10px;">
+        <div class="form-group">
+          <label class="form-label">Station Name</label>
+          <input class="form-control" type="text" name="name" required placeholder="Thiruvananthapuram Central">
+        </div>
+        <div class="form-group">
+          <label class="form-label">State</label>
+          <input class="form-control" type="text" name="state" placeholder="Kerala">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-secondary">Add Station</button>
+    </form>
+    <div style="margin-top:16px;font-size:13px;color:var(--text-secondary);">
+      <strong>Configured Stations ({{ stations|length }}):</strong>
+      {% for st in stations %}<span class="badge" style="margin:2px;">{{ st.code }} · {{ st.city }}</span>{% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="surface">
+  <form method="get" action="{{ url_for('admin.trains') }}" style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+    <input class="form-control" style="max-width:260px;" type="text" name="q" value="{{ q }}" placeholder="Search train number or name...">
+    <select class="form-control" style="max-width:170px;" name="status">
+      <option value="">All Statuses</option>
+      {% for s in train_statuses %}<option value="{{ s }}" {{ 'selected' if status == s }}>{{ s }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-secondary">Search</button>
+  </form>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Train</th>
+          <th>Route</th>
+          <th>Timing</th>
+          <th>Operating Days</th>
+          <th>Base Fare</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in trains %}
+          <tr>
+            <td><strong>{{ t.train_number }}</strong><div>{{ t.train_name }}</div></td>
+            <td>{{ t.source_station.code }} → {{ t.destination_station.code }}<div style="font-size:12px;color:var(--text-secondary);">{{ t.distance_km }} km</div></td>
+            <td>{{ t.departure_time.strftime('%H:%M') }} - {{ t.arrival_time.strftime('%H:%M') }}</td>
+            <td style="font-size:12px;">{{ t.operating_days }}</td>
+            <td>₹{{ "%.0f"|format(t.base_fare) }}</td>
+            <td><span class="badge {{ 'badge-success' if t.status == 'ACTIVE' else 'badge-warning' }}">{{ t.status }}</span></td>
+            <td>
+              <form method="post" action="{{ url_for('admin.trains') }}" style="margin:0;">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="toggle_train_status">
+                <input type="hidden" name="train_id" value="{{ t.id }}">
+                <input type="hidden" name="target_status" value="{{ 'INACTIVE' if t.status == 'ACTIVE' else 'ACTIVE' }}">
+                <button type="submit" class="btn {{ 'btn-danger' if t.status == 'ACTIVE' else 'btn-secondary' }} btn-sm">
+                  {{ 'Deactivate' if t.status == 'ACTIVE' else 'Activate' }}
+                </button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

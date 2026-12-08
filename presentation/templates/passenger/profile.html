@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Profile · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('passenger.home') }}">Home</a>
+  <span>/</span>
+  <span>Profile</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Passenger Profile</h1>
+    <p class="page-subtitle">Passenger ID: {{ passenger.passenger_code }} · Registered {{ passenger.registered_at.strftime('%d %b %Y') }}</p>
+  </div>
+  <span class="badge badge-success">{{ passenger.status }}</span>
+</div>
+
+<div class="grid grid-2" style="align-items:start;">
+  <section class="surface">
+    <h2 style="margin:0 0 14px;font-size:17px;font-weight:600;">Personal Information</h2>
+    <form method="post" action="{{ url_for('passenger.profile') }}" class="grid" style="gap:14px;">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="update_profile">
+      <div class="form-group">
+        <label class="form-label" for="full_name">Full name</label>
+        <input class="form-control" type="text" id="full_name" name="full_name" value="{{ passenger.full_name }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="email">Email address</label>
+        <input class="form-control" type="email" id="email" name="email" value="{{ passenger.email }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="mobile">Mobile number</label>
+        <input class="form-control" type="tel" id="mobile" name="mobile" value="{{ passenger.mobile }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="address">Address</label>
+        <input class="form-control" type="text" id="address" name="address" value="{{ passenger.address }}">
+      </div>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+  </section>
+
+  <section class="surface">
+    <h2 style="margin:0 0 14px;font-size:17px;font-weight:600;">Security &amp; Password</h2>
+    <form method="post" action="{{ url_for('passenger.profile') }}" class="grid" style="gap:14px;">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="change_password">
+      <div class="form-group">
+        <label class="form-label" for="current_password">Current password</label>
+        <input class="form-control" type="password" id="current_password" name="current_password" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="new_password">New password</label>
+        <input class="form-control" type="password" id="new_password" name="new_password" required minlength="8">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="confirm_password">Confirm new password</label>
+        <input class="form-control" type="password" id="confirm_password" name="confirm_password" required minlength="8">
+      </div>
+      <button type="submit" class="btn btn-secondary">Update Password</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

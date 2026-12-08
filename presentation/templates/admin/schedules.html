@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Schedule Management · {{ app_name }}{% endblock %}
+
+{% block admin_content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+  <span>/</span>
+  <span>Schedule Management</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Schedule Management</h1>
+    <p class="page-subtitle">Create date-specific schedules and broadcast delay or status updates to booked passengers.</p>
+  </div>
+</div>
+
+<section class="surface" style="margin-bottom:20px;">
+  <h2 style="margin:0 0 12px;font-size:16px;font-weight:600;">Create Train Schedule</h2>
+  <form method="post" action="{{ url_for('admin.schedules') }}" class="form-grid" style="align-items:end;">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="create_schedule">
+    <div class="form-group">
+      <label class="form-label">Train</label>
+      <select class="form-control" name="train_id" required>
+        {% for t in trains %}<option value="{{ t.id }}">{{ t.train_number }} · {{ t.train_name }} ({{ t.operating_days }})</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Journey Date</label>
+      <input class="form-control" type="date" name="journey_date" value="{{ default_date }}" required>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Initial Status</label>
+      <select class="form-control" name="status">
+        {% for st in schedule_statuses %}<option value="{{ st }}">{{ st }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Remarks</label>
+      <input class="form-control" type="text" name="remarks" value="On schedule">
+    </div>
+    <button type="submit" class="btn btn-primary">Create &amp; Generate Seats</button>
+  </form>
+</section>
+
+<section class="surface">
+  <form method="get" action="{{ url_for('admin.schedules') }}" style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+    <input class="form-control" style="max-width:190px;" type="date" name="journey_date" value="{{ filters.journey_date }}">
+    <select class="form-control" style="max-width:240px;" name="train_id">
+      <option value="">All Trains</option>
+      {% for t in trains %}<option value="{{ t.id }}" {{ 'selected' if filters.train_id == t.id }}>{{ t.train_number }} · {{ t.train_name }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+  </form>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Schedule Code</th>
+          <th>Train</th>
+          <th>Date &amp; Time</th>
+          <th>Status</th>
+          <th>Update Schedule</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in schedules %}
+          <tr>
+            <td><strong>{{ s.schedule_code }}</strong></td>
+            <td>{{ s.train.train_number }} · {{ s.train.train_name }}</td>
+            <td>
+              <div>{{ s.journey_date.isoformat() }}</div>
+              <div style="font-size:12px;color:var(--text-secondary);">{{ s.departure_datetime.strftime('%H:%M') }} -> {{ s.arrival_datetime.strftime('%H:%M') }}</div>
+            </td>
+            <td>
+              <span class="badge {{ 'badge-success' if s.status == 'SCHEDULED' else ('badge-warning' if s.status == 'DELAYED' else 'badge-error') }}">{{ s.status }}</span>
+              {% if s.delay_minutes > 0 %}<div style="font-size:12px;color:var(--warning);">+{{ s.delay_minutes }} min</div>{% endif %}
+            </td>
+            <td>
+              <form method="post" action="{{ url_for('admin.schedules') }}" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0;">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="action" value="update_schedule">
+                <input type="hidden" name="schedule_id" value="{{ s.id }}">
+                <select class="form-control" style="width:130px;height:32px;font-size:13px;" name="status">
+                  {% for st in schedule_statuses %}<option value="{{ st }}" {{ 'selected' if s.status == st }}>{{ st }}</option>{% endfor %}
+                </select>
+                <input class="form-control" style="width:80px;height:32px;font-size:13px;" type="number" min="0" name="delay_minutes" value="{{ s.delay_minutes }}" title="Delay minutes">
+                <input class="form-control" style="width:150px;height:32px;font-size:13px;" type="text" name="remarks" value="{{ s.remarks }}" placeholder="Remarks">
+                <button type="submit" class="btn btn-secondary btn-sm">Update</button>
+              </form>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" style="text-align:center;color:var(--text-secondary);">No schedules found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

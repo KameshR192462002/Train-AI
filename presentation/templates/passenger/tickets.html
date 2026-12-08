@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}My Tickets · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('passenger.home') }}">Home</a>
+  <span>/</span>
+  <span>My Tickets</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">My Tickets</h1>
+    <p class="page-subtitle">Digital railway tickets with PNR, seat assignment, and PDF downloads.</p>
+  </div>
+</div>
+
+{% if tickets %}
+  <div class="grid grid-2">
+    {% for t in tickets %}
+      <div class="surface">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span class="badge badge-primary">{{ t.pnr_number }}</span>
+          <span class="badge {{ 'badge-success' if t.status == 'CONFIRMED' else 'badge-error' }}">{{ t.status }}</span>
+        </div>
+        <h3 style="margin:0 0 4px;font-size:17px;">{{ t.booking.schedule.train.train_number }} · {{ t.booking.schedule.train.train_name }}</h3>
+        <p style="margin:0 0 12px;font-size:13px;color:var(--text-secondary);">
+          {{ t.booking.schedule.train.source_station.name }} ({{ t.booking.schedule.train.source_station.code }}) →
+          {{ t.booking.schedule.train.destination_station.name }} ({{ t.booking.schedule.train.destination_station.code }})
+        </p>
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:14px;">
+          <span>Date: <strong>{{ t.booking.schedule.journey_date.isoformat() }}</strong></span>
+          <span>Seat: <strong>{{ t.coach_code }}-{{ t.seat_number }}</strong> ({{ t.travel_class }})</span>
+          <span>Fare: <strong>₹{{ "%.2f"|format(t.fare) }}</strong></span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <a href="{{ url_for('passenger.view_ticket', ticket_id=t.id) }}" class="btn btn-secondary btn-sm">View Ticket</a>
+          <a href="{{ url_for('passenger.download_ticket_pdf', ticket_id=t.id) }}" class="btn btn-primary btn-sm">Download PDF</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="surface" style="text-align:center;padding:32px;">
+    <p style="color:var(--text-secondary);margin:0;">No tickets issued yet.</p>
+  </div>
+{% endif %}
+{% endblock %}

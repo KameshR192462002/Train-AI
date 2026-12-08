@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}My Bookings · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('passenger.home') }}">Home</a>
+  <span>/</span>
+  <span>My Bookings</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">My Bookings</h1>
+    <p class="page-subtitle">Manage reservations, inspect refund status, or cancel confirmed tickets.</p>
+  </div>
+  <a href="{{ url_for('passenger.search') }}" class="btn btn-primary btn-sm">
+    <i data-lucide="plus" style="width:15px;height:15px;"></i> Book New Ticket
+  </a>
+</div>
+
+<section class="surface">
+  {% if bookings %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Booking ID</th>
+            <th>Train &amp; Route</th>
+            <th>Journey Date</th>
+            <th>Class &amp; Seat</th>
+            <th>Fare</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in bookings %}
+            <tr>
+              <td>
+                <strong>{{ b.booking_code }}</strong>
+                {% if b.is_sample_data %}<div style="font-size:11px;color:var(--text-secondary);">Sample Data</div>{% endif %}
+              </td>
+              <td>
+                <div>{{ b.schedule.train.train_number }} · {{ b.schedule.train.train_name }}</div>
+                <div style="font-size:12px;color:var(--text-secondary);">{{ b.schedule.train.source_station.code }} -> {{ b.schedule.train.destination_station.code }}</div>
+              </td>
+              <td>{{ b.schedule.journey_date.isoformat() }}</td>
+              <td>
+                {{ b.travel_class }}
+                {% if b.ticket %}
+                  <div style="font-size:12px;color:var(--text-secondary);">{{ b.ticket.coach_code }}-{{ b.ticket.seat_number }} · {{ b.ticket.pnr_number }}</div>
+                {% endif %}
+              </td>
+              <td>₹{{ "%.2f"|format(b.total_fare) }}</td>
+              <td>
+                <span class="badge {{ 'badge-success' if b.status == 'CONFIRMED' else 'badge-error' }}">{{ b.status }}</span>
+                {% if b.cancellation and b.cancellation.refund %}
+                  <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;">
+                    Refund: ₹{{ "%.2f"|format(b.cancellation.refund.amount) }} ({{ b.cancellation.refund.status }})
+                  </div>
+                {% endif %}
+              </td>
+              <td>
+                <div style="display:flex;gap:6px;">
+                  {% if b.ticket %}
+                    <a href="{{ url_for('passenger.view_ticket', ticket_id=b.ticket.id) }}" class="btn btn-secondary btn-sm">View Ticket</a>
+                  {% endif %}
+                  {% if b.status == 'CONFIRMED' %}
+                    <a href="{{ url_for('passenger.cancel_booking', booking_id=b.id) }}" class="btn btn-danger btn-sm">Cancel Ticket</a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div style="text-align:center;padding:32px;">
+      <p style="color:var(--text-secondary);margin:0 0 12px;">You have no bookings on record.</p>
+      <a href="{{ url_for('passenger.search') }}" class="btn btn-primary btn-sm">Search Trains</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

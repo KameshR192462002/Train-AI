@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Home · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Plan your rail journey</h1>
+    <p class="page-subtitle">Real-time seat inventory, instant electronic tickets, and transparent cancellation refunds.</p>
+  </div>
+  {% if session.get('role') == 'PASSENGER' %}
+    <span class="badge badge-primary">Passenger ID: {{ session.get('display_code') }}</span>
+  {% endif %}
+</div>
+
+<section class="surface" style="margin-bottom:24px;">
+  <form method="get" action="{{ url_for('passenger.search') }}" class="form-grid" style="align-items:end;">
+    <div class="form-group">
+      <label class="form-label" for="source_id">From station</label>
+      <select class="form-control" id="source_id" name="source_id" required>
+        <option value="">Select origin</option>
+        {% for st in stations %}
+          <option value="{{ st.id }}" {{ 'selected' if st.code == 'MAS' }}>{{ st.city }} · {{ st.name }} ({{ st.code }})</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="destination_id">To station</label>
+      <select class="form-control" id="destination_id" name="destination_id" required>
+        <option value="">Select destination</option>
+        {% for st in stations %}
+          <option value="{{ st.id }}" {{ 'selected' if st.code == 'SBC' }}>{{ st.city }} · {{ st.name }} ({{ st.code }})</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="journey_date">Journey date</label>
+      <input class="form-control" type="date" id="journey_date" name="journey_date" min="{{ min_date }}" value="{{ default_date }}" required>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="travel_class">Travel class</label>
+      <select class="form-control" id="travel_class" name="travel_class">
+        <option value="">All Classes</option>
+        {% for tc in travel_classes %}
+          <option value="{{ tc }}">{{ tc }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div style="display:flex;gap:8px;">
+      <button type="button" id="swap-stations-btn" class="btn btn-secondary" title="Swap stations">
+        <i data-lucide="arrow-left-right" style="width:16px;height:16px;"></i>
+      </button>
+      <button type="submit" class="btn btn-primary" style="flex:1;">
+        <i data-lucide="search" style="width:16px;height:16px;"></i> Search Trains
+      </button>
+    </div>
+  </form>
+</section>
+
+{% if session.get('role') == 'PASSENGER' %}
+  <div class="grid grid-2">
+    <section class="surface">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h2 style="margin:0;font-size:17px;font-weight:600;">Active Bookings</h2>
+        <a href="{{ url_for('passenger.bookings') }}" style="font-size:13px;">View all</a>
+      </div>
+      {% if upcoming_bookings %}
+        <div class="grid" style="gap:10px;">
+          {% for b in upcoming_bookings %}
+            <div class="surface-tight" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+              <div>
+                <div style="font-weight:600;font-size:14px;">
+                  {{ b.schedule.train.train_number }} {{ b.schedule.train.train_name }}
+                </div>
+                <div style="font-size:13px;color:var(--text-secondary);">
+                  {{ b.schedule.train.source_station.code }} -> {{ b.schedule.train.destination_station.code }} · {{ b.schedule.journey_date.isoformat() }} · {{ b.travel_class }}
+                </div>
+              </div>
+              <div style="text-align:right;">
+                {% if b.ticket %}
+                  <a href="{{ url_for('passenger.view_ticket', ticket_id=b.ticket.id) }}" class="btn btn-secondary btn-sm">Ticket</a>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="color:var(--text-secondary);font-size:14px;margin:0;">You have no confirmed bookings yet. Search trains above to reserve a seat.</p>
+      {% endif %}
+    </section>
+
+    <section class="surface">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h2 style="margin:0;font-size:17px;font-weight:600;">Recent Notifications</h2>
+        <a href="{{ url_for('passenger.notifications') }}" style="font-size:13px;">Inbox ({{ unread_count }} unread)</a>
+      </div>
+      {% if recent_notifications %}
+        <div class="grid" style="gap:10px;">
+          {% for n in recent_notifications %}
+            <div class="surface-tight">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <span style="font-weight:600;font-size:13px;">{{ n.title }}</span>
+                {% if not n.is_read %}<span class="badge badge-primary">New</span>{% endif %}
+              </div>
+              <div style="font-size:13px;color:var(--text-secondary);">{{ n.message }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p style="color:var(--text-secondary);font-size:14px;margin:0;">No notifications yet.</p>
+      {% endif %}
+    </section>
+  </div>
+{% else %}
+  <div class="grid grid-3">
+    <div class="surface">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:600;">
+        <i data-lucide="shield-check" style="width:18px;height:18px;color:var(--primary);"></i>
+        <span>Verified Seat Inventory</span>
+      </div>
+      <p style="margin:0;font-size:14px;color:var(--text-secondary);">Live per-schedule seat allocation backed by atomic SQLite transactions.</p>
+    </div>
+    <div class="surface">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:600;">
+        <i data-lucide="file-text" style="width:18px;height:18px;color:var(--primary);"></i>
+        <span>Instant PDF Tickets</span>
+      </div>
+      <p style="margin:0;font-size:14px;color:var(--text-secondary);">Downloadable and printable e-tickets with unique PNR and coach assignment.</p>
+    </div>
+    <div class="surface">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-weight:600;">
+        <i data-lucide="rotate-ccw" style="width:18px;height:18px;color:var(--primary);"></i>
+        <span>Transparent Refunds</span>
+      </div>
+      <p style="margin:0;font-size:14px;color:var(--text-secondary);">Clear cancellation fee preview, automatic seat release, and refund tracking.</p>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

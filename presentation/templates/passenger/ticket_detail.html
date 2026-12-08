@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Ticket {{ ticket.pnr_number }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs no-print">
+  {% if is_admin_view %}
+    <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+    <span>/</span>
+    <a href="{{ url_for('admin.reservations') }}">Reservations</a>
+  {% else %}
+    <a href="{{ url_for('passenger.home') }}">Home</a>
+    <span>/</span>
+    <a href="{{ url_for('passenger.tickets') }}">My Tickets</a>
+  {% endif %}
+  <span>/</span>
+  <span>{{ ticket.pnr_number }}</span>
+</div>
+
+<div class="page-header no-print">
+  <div>
+    <h1 class="page-title">Electronic Railway Ticket</h1>
+    <p class="page-subtitle">PNR {{ ticket.pnr_number }} · Booking {{ ticket.booking.booking_code }}</p>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button type="button" onclick="window.print()" class="btn btn-secondary btn-sm">
+      <i data-lucide="printer" style="width:15px;height:15px;"></i> Print Ticket
+    </button>
+    {% if not is_admin_view %}
+      <a href="{{ url_for('passenger.download_ticket_pdf', ticket_id=ticket.id) }}" class="btn btn-primary btn-sm">
+        <i data-lucide="download" style="width:15px;height:15px;"></i> Download PDF
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+<section class="surface" style="max-width:780px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--border);margin-bottom:18px;">
+    <div>
+      <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-secondary);">{{ app_name }}</div>
+      <div style="font-size:20px;font-weight:600;">{{ ticket.booking.schedule.train.train_number }} · {{ ticket.booking.schedule.train.train_name }}</div>
+    </div>
+    <div style="text-align:right;">
+      <div class="badge {{ 'badge-success' if ticket.status == 'CONFIRMED' else 'badge-error' }}">{{ ticket.status }}</div>
+      <div style="font-size:13px;color:var(--text-secondary);margin-top:4px;">PNR: <strong>{{ ticket.pnr_number }}</strong></div>
+    </div>
+  </div>
+
+  <div class="grid grid-3" style="margin-bottom:18px;">
+    <div>
+      <div class="kpi-label">From</div>
+      <div style="font-weight:600;">{{ ticket.booking.schedule.train.source_station.name }} ({{ ticket.booking.schedule.train.source_station.code }})</div>
+      <div style="font-size:13px;color:var(--text-secondary);">{{ ticket.booking.schedule.departure_datetime.strftime('%d %b %Y, %H:%M') }}</div>
+    </div>
+    <div>
+      <div class="kpi-label">To</div>
+      <div style="font-weight:600;">{{ ticket.booking.schedule.train.destination_station.name }} ({{ ticket.booking.schedule.train.destination_station.code }})</div>
+      <div style="font-size:13px;color:var(--text-secondary);">{{ ticket.booking.schedule.arrival_datetime.strftime('%d %b %Y, %H:%M') }}</div>
+    </div>
+    <div>
+      <div class="kpi-label">Coach &amp; Seat</div>
+      <div style="font-weight:600;">Coach {{ ticket.coach_code }} · Seat {{ ticket.seat_number }}</div>
+      <div style="font-size:13px;color:var(--text-secondary);">{{ ticket.travel_class }} ({{ ticket.seat.berth_type if ticket.seat else 'Standard' }})</div>
+    </div>
+  </div>
+
+  <div class="surface-tight" style="background:var(--bg-secondary);">
+    <div class="grid grid-4">
+      <div>
+        <div class="kpi-label">Passenger</div>
+        <div style="font-weight:600;font-size:14px;">{{ ticket.booking.passenger_name_snapshot }}</div>
+      </div>
+      <div>
+        <div class="kpi-label">Passenger ID</div>
+        <div style="font-weight:600;font-size:14px;">{{ ticket.booking.passenger.passenger_code }}</div>
+      </div>
+      <div>
+        <div class="kpi-label">Booking ID</div>
+        <div style="font-weight:600;font-size:14px;">{{ ticket.booking.booking_code }}</div>
+      </div>
+      <div>
+        <div class="kpi-label">Total Fare</div>
+        <div style="font-weight:600;font-size:14px;">₹{{ "%.2f"|format(ticket.fare) }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

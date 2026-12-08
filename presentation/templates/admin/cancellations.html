@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Cancellations &amp; Refunds · {{ app_name }}{% endblock %}
+
+{% block admin_content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+  <span>/</span>
+  <span>Cancellations &amp; Refunds</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Cancellations &amp; Refunds</h1>
+    <p class="page-subtitle">Process pending simulated refunds, track cancellation charges, and prevent duplicate refunds.</p>
+  </div>
+</div>
+
+<section class="surface">
+  <form method="get" action="{{ url_for('admin.cancellations') }}" style="display:flex;gap:10px;margin-bottom:16px;">
+    <select class="form-control" style="max-width:200px;" name="refund_status">
+      <option value="">All Refund Statuses</option>
+      <option value="PENDING" {{ 'selected' if refund_status == 'PENDING' }}>PENDING</option>
+      <option value="PROCESSED" {{ 'selected' if refund_status == 'PROCESSED' }}>PROCESSED</option>
+      <option value="FAILED" {{ 'selected' if refund_status == 'FAILED' }}>FAILED</option>
+    </select>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+  </form>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Cancellation</th>
+          <th>Booking &amp; Train</th>
+          <th>Fee</th>
+          <th>Refund Amount</th>
+          <th>Refund Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cancellations %}
+          <tr>
+            <td><strong>{{ c.cancellation_code }}</strong><div style="font-size:12px;color:var(--text-secondary);">{{ c.cancelled_at.strftime('%Y-%m-%d %H:%M') }}</div></td>
+            <td>{{ c.booking.booking_code }} · {{ c.booking.schedule.train.train_number }}<div style="font-size:12px;color:var(--text-secondary);">{{ c.reason }}</div></td>
+            <td>₹{{ "%.2f"|format(c.cancellation_charge) }}</td>
+            <td><strong>₹{{ "%.2f"|format(c.refund_amount) }}</strong></td>
+            <td>
+              {% if c.refund %}
+                <span class="badge {{ 'badge-success' if c.refund.status == 'PROCESSED' else ('badge-warning' if c.refund.status == 'PENDING' else 'badge-error') }}">{{ c.refund.status }}</span>
+                <div style="font-size:11px;color:var(--text-secondary);margin-top:3px;">{{ c.refund.refund_reference }}</div>
+              {% endif %}
+            </td>
+            <td>
+              {% if c.refund and c.refund.status != 'PROCESSED' %}
+                <div style="display:flex;gap:6px;">
+                  <form method="post" action="{{ url_for('admin.cancellations') }}" style="margin:0;">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="refund_id" value="{{ c.refund.id }}">
+                    <input type="hidden" name="target_status" value="PROCESSED">
+                    <button type="submit" class="btn btn-success btn-sm">Process Refund</button>
+                  </form>
+                  {% if c.refund.status != 'FAILED' %}
+                    <form method="post" action="{{ url_for('admin.cancellations') }}" style="margin:0;">
+                      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="refund_id" value="{{ c.refund.id }}">
+                      <input type="hidden" name="target_status" value="FAILED">
+                      <button type="submit" class="btn btn-danger btn-sm">Mark Failed</button>
+                    </form>
+                  {% endif %}
+                </div>
+              {% else %}
+                <span style="font-size:12px;color:var(--text-secondary);">Settled</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align:center;color:var(--text-secondary);">No cancellations found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

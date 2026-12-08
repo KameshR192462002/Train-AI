@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Notifications · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('passenger.home') }}">Home</a>
+  <span>/</span>
+  <span>Notifications</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Notifications</h1>
+    <p class="page-subtitle">Booking confirmations, cancellation updates, refund status, and schedule alerts.</p>
+  </div>
+  <form method="post" action="{{ url_for('passenger.notifications') }}" style="margin:0;">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="mark_all_read">
+    <button type="submit" class="btn btn-secondary btn-sm">Mark All as Read</button>
+  </form>
+</div>
+
+<section class="surface">
+  {% if notifications %}
+    <div class="grid" style="gap:12px;">
+      {% for n in notifications %}
+        <div class="surface-tight" style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;background:{{ '#FFFFFF' if n.is_read else '#F8FAFF' }};">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+              <strong>{{ n.title }}</strong>
+              <span class="badge">{{ n.notification_type }}</span>
+              {% if not n.is_read %}<span class="badge badge-primary">Unread</span>{% endif %}
+            </div>
+            <p style="margin:0 0 6px;font-size:14px;color:var(--text-primary);">{{ n.message }}</p>
+            <div style="font-size:12px;color:var(--text-secondary);">
+              {{ n.notification_code }} · {{ n.sent_at.strftime('%d %b %Y, %H:%M') }} · Delivery: {{ n.delivery_status }} ({{ n.channel }})
+            </div>
+          </div>
+          {% if not n.is_read %}
+            <form method="post" action="{{ url_for('passenger.notifications') }}" style="margin:0;">
+              <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="action" value="mark_read">
+              <input type="hidden" name="notification_id" value="{{ n.id }}">
+              <button type="submit" class="btn btn-secondary btn-sm">Mark Read</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p style="color:var(--text-secondary);margin:0;">No notifications yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

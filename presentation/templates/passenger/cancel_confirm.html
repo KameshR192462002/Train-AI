@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Confirm Cancellation · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('passenger.home') }}">Home</a>
+  <span>/</span>
+  <a href="{{ url_for('passenger.bookings') }}">My Bookings</a>
+  <span>/</span>
+  <span>Cancel Ticket</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Confirm Ticket Cancellation</h1>
+    <p class="page-subtitle">Review cancellation charges and net refund before confirming.</p>
+  </div>
+  <a href="{{ url_for('passenger.bookings') }}" class="btn btn-secondary btn-sm">
+    <i data-lucide="arrow-left" style="width:15px;height:15px;"></i> Back to My Bookings
+  </a>
+</div>
+
+<div class="surface" style="max-width:620px;">
+  <div class="surface-tight" style="background:var(--bg-secondary);margin-bottom:18px;">
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+      <span>Booking ID / PNR</span>
+      <strong>{{ preview.booking.booking_code }} / {{ preview.ticket.pnr_number }}</strong>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+      <span>Train &amp; Journey Date</span>
+      <span>{{ preview.booking.schedule.train.train_number }} {{ preview.booking.schedule.train.train_name }} ({{ preview.booking.schedule.journey_date.isoformat() }})</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+      <span>Hours Until Departure</span>
+      <span>{{ preview.hours_before_departure }} hrs</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+      <span>Original Ticket Fare</span>
+      <span>₹{{ "%.2f"|format(preview.ticket_fare) }}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px;color:var(--error);">
+      <span>Cancellation Charge</span>
+      <span>- ₹{{ "%.2f"|format(preview.cancellation_charge) }}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border);font-size:16px;">
+      <strong>Estimated Refund Amount</strong>
+      <strong style="color:var(--success);">₹{{ "%.2f"|format(preview.refund_amount) }}</strong>
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_for('passenger.cancel_booking', booking_id=preview.booking.id) }}" class="grid" style="gap:14px;">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label class="form-label" for="reason">Cancellation reason</label>
+      <input class="form-control" type="text" id="reason" name="reason" value="Change of travel plans" required>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <a href="{{ url_for('passenger.bookings') }}" class="btn btn-secondary">Keep Ticket</a>
+      <button type="submit" class="btn btn-danger">Confirm Cancellation &amp; Release Seat</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

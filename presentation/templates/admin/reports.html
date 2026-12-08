@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Reports · {{ app_name }}{% endblock %}
+
+{% block admin_content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+  <span>/</span>
+  <span>Reports</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Operational &amp; Financial Reports</h1>
+    <p class="page-subtitle">Real-time database reporting with date filters, search, sorting, CSV, and PDF exports.</p>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <a href="{{ url_for('admin.reports', report_type=filters.report_type, start_date=filters.start_date, end_date=filters.end_date, q=filters.q, sort_by=filters.sort_by, export='csv') }}" class="btn btn-secondary btn-sm">
+      <i data-lucide="file-spreadsheet" style="width:15px;height:15px;"></i> Export CSV
+    </a>
+    <a href="{{ url_for('admin.reports', report_type=filters.report_type, start_date=filters.start_date, end_date=filters.end_date, q=filters.q, sort_by=filters.sort_by, export='pdf') }}" class="btn btn-primary btn-sm">
+      <i data-lucide="file-text" style="width:15px;height:15px;"></i> Export PDF
+    </a>
+  </div>
+</div>
+
+<section class="surface" style="margin-bottom:20px;">
+  <form method="get" action="{{ url_for('admin.reports') }}" class="form-grid" style="align-items:end;">
+    <div class="form-group">
+      <label class="form-label">Report Type</label>
+      <select class="form-control" name="report_type">
+        <option value="daily_bookings" {{ 'selected' if filters.report_type == 'daily_bookings' }}>Daily Bookings &amp; Revenue</option>
+        <option value="monthly_bookings" {{ 'selected' if filters.report_type == 'monthly_bookings' }}>Monthly Bookings &amp; Revenue</option>
+        <option value="passenger_stats" {{ 'selected' if filters.report_type == 'passenger_stats' }}>Passenger Statistics</option>
+        <option value="train_occupancy" {{ 'selected' if filters.report_type == 'train_occupancy' }}>Train Occupancy</option>
+        <option value="revenue" {{ 'selected' if filters.report_type == 'revenue' }}>Revenue Breakdown</option>
+        <option value="cancellations" {{ 'selected' if filters.report_type == 'cancellations' }}>Cancellations</option>
+        <option value="refunds" {{ 'selected' if filters.report_type == 'refunds' }}>Refunds</option>
+        <option value="class_demand" {{ 'selected' if filters.report_type == 'class_demand' }}>Class-wise Demand</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Start Date</label>
+      <input class="form-control" type="date" name="start_date" value="{{ filters.start_date }}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">End Date</label>
+      <input class="form-control" type="date" name="end_date" value="{{ filters.end_date }}">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Search</label>
+      <input class="form-control" type="text" name="q" value="{{ filters.q }}" placeholder="Train, class, name...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Sort</label>
+      <select class="form-control" name="sort_by">
+        <option value="date_desc" {{ 'selected' if filters.sort_by == 'date_desc' }}>Default Order</option>
+        <option value="value_desc" {{ 'selected' if filters.sort_by == 'value_desc' }}>Metric High → Low</option>
+        <option value="value_asc" {{ 'selected' if filters.sort_by == 'value_asc' }}>Metric Low → High</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Generate Report</button>
+  </form>
+</section>
+
+<section class="surface">
+  {% if report.rows %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>{% for col in report.columns %}<th>{{ col }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          {% for row in report.rows %}
+            <tr>{% for col in report.columns %}<td>{{ row[col] }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="color:var(--text-secondary);margin:0;">No matching records for the selected report filters.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Reserve Seat · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('passenger.home') }}">Home</a>
+  <span>/</span>
+  <a href="{{ url_for('passenger.search') }}">Search Trains</a>
+  <span>/</span>
+  <span>Reserve Seat</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ schedule.train.train_number }} · {{ schedule.train.train_name }}</h1>
+    <p class="page-subtitle">
+      {{ schedule.train.source_station.name }} ({{ schedule.train.source_station.code }}) to
+      {{ schedule.train.destination_station.name }} ({{ schedule.train.destination_station.code }}) ·
+      {{ schedule.journey_date.isoformat() }}
+    </p>
+  </div>
+  <a href="{{ url_for('passenger.search') }}" class="btn btn-secondary btn-sm">
+    <i data-lucide="arrow-left" style="width:15px;height:15px;"></i> Back to Search
+  </a>
+</div>
+
+<div class="grid grid-2" style="align-items:start;">
+  <section class="surface">
+    <h2 style="margin:0 0 14px;font-size:17px;font-weight:600;">1. Class &amp; Seat Availability</h2>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+      {% for cls_name, info in class_options.items() %}
+        <a href="{{ url_for('passenger.book', schedule_id=schedule.id, travel_class=cls_name) }}"
+           class="btn btn-sm {{ 'btn-primary' if selected_class == cls_name else 'btn-secondary' }}">
+          {{ cls_name }} · ₹{{ "%.0f"|format(info.fare) }} ({{ info.available }} avail)
+        </a>
+      {% endfor %}
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:13px;color:var(--text-secondary);">
+      <span>Optional: Click an available seat below, or leave on auto-assign.</span>
+      <strong id="selected-seat-label" style="color:var(--text-primary);">Auto-assign best available</strong>
+    </div>
+
+    {% if seats %}
+      <div class="seat-grid">
+        {% for seat in seats %}
+          <button type="button"
+                  class="seat-pill {{ 'available' if seat.status == 'AVAILABLE' else ('blocked' if seat.status == 'BLOCKED' else 'booked') }}"
+                  data-seat-select="{{ seat.id }}"
+                  data-seat-label="Coach {{ seat.coach_code }} · Seat {{ seat.seat_number }} ({{ seat.berth_type }})"
+                  {{ 'disabled' if seat.status != 'AVAILABLE' }}>
+            <div><strong>{{ seat.coach_code }}-{{ seat.seat_number }}</strong></div>
+            <div style="font-size:11px;">{{ seat.berth_type }}</div>
+          </button>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color:var(--text-secondary);">No seats configured for this class.</p>
+    {% endif %}
+  </section>
+
+  <section class="surface">
+    <h2 style="margin:0 0 14px;font-size:17px;font-weight:600;">2. Traveler &amp; Fare Confirmation</h2>
+
+    <div class="surface-tight" style="background:var(--bg-secondary);margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px;">
+        <span>Selected Class</span>
+        <strong>{{ selected_class }}</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px;">
+        <span>Departure / Arrival</span>
+        <span>{{ schedule.departure_datetime.strftime('%d %b %H:%M') }} → {{ schedule.arrival_datetime.strftime('%d %b %H:%M') }}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:16px;padding-top:8px;border-top:1px solid var(--border);margin-top:8px;">
+        <strong>Total Fare</strong>
+        <strong>₹{{ "%.2f"|format(class_options[selected_class].fare) }}</strong>
+      </div>
+    </div>
+
+    <form method="post" action="{{ url_for('passenger.book', schedule_id=schedule.id) }}" class="grid" style="gap:14px;">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="travel_class" value="{{ selected_class }}">
+      <input type="hidden" name="preferred_seat_id" id="preferred_seat_id" value="">
+
+      <div class="form-group">
+        <label class="form-label" for="traveler_name">Traveler full name</label>
+        <input class="form-control" type="text" id="traveler_name" name="traveler_name" value="{{ passenger.full_name }}" required>
+      </div>
+
+      <div class="grid grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label" for="traveler_age">Age</label>
+          <input class="form-control" type="number" id="traveler_age" name="traveler_age" min="1" max="120" value="28" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="traveler_gender">Gender</label>
+          <select class="form-control" id="traveler_gender" name="traveler_gender">
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Non-binary">Non-binary</option>
+            <option value="Prefer not to say">Prefer not to say</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="contact_mobile">Contact mobile</label>
+        <input class="form-control" type="tel" id="contact_mobile" name="contact_mobile" value="{{ passenger.mobile }}" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="payment_method">Payment method (Simulated)</label>
+        <select class="form-control" id="payment_method" name="payment_method">
+          <option value="SIMULATED_CARD">Credit / Debit Card (Simulated)</option>
+          <option value="SIMULATED_UPI">UPI Instant Pay (Simulated)</option>
+          <option value="SIMULATED_NETBANKING">Net Banking (Simulated)</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;" {{ 'disabled' if class_options[selected_class].available == 0 }}>
+        <i data-lucide="check-circle-2" style="width:16px;height:16px;"></i> Confirm &amp; Issue Ticket
+      </button>
+    </form>
+  </section>
+</div>
+{% endblock %}

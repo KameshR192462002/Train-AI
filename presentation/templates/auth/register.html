@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Passenger Registration · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card" style="max-width:480px;">
+    <div style="margin-bottom:20px;">
+      <h1 class="page-title" style="font-size:22px;">Create Passenger Account</h1>
+      <p class="page-subtitle">A unique Passenger ID will be generated automatically.</p>
+    </div>
+
+    <form method="post" action="{{ url_for('auth.register') }}" class="grid" style="gap:14px;">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label" for="full_name">Full name</label>
+        <input class="form-control" type="text" id="full_name" name="full_name" value="{{ form_data.get('full_name', '') }}" required placeholder="e.g. Meera Sundaram">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="email">Email address</label>
+        <input class="form-control" type="email" id="email" name="email" value="{{ form_data.get('email', '') }}" required placeholder="meera@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="mobile">Mobile number</label>
+        <input class="form-control" type="tel" id="mobile" name="mobile" value="{{ form_data.get('mobile', '') }}" required placeholder="10-digit mobile number">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="address">Address (optional)</label>
+        <input class="form-control" type="text" id="address" name="address" value="{{ form_data.get('address', '') }}" placeholder="City, State">
+      </div>
+      <div class="grid grid-2" style="gap:12px;">
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <input class="form-control" type="password" id="password" name="password" required minlength="8" placeholder="8+ chars, letters &amp; numbers">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="confirm_password">Confirm password</label>
+          <input class="form-control" type="password" id="confirm_password" name="confirm_password" required minlength="8" placeholder="Re-enter password">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:4px;">Register Account</button>
+    </form>
+
+    <div style="margin-top:18px;text-align:center;font-size:13px;color:var(--text-secondary);">
+      Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

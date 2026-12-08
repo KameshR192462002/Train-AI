@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Notifications · {{ app_name }}{% endblock %}
+
+{% block admin_content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+  <span>/</span>
+  <span>Notifications</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Notification Center</h1>
+    <p class="page-subtitle">Broadcast operational alerts and audit in-app, mock email, and mock SMS delivery logs.</p>
+  </div>
+</div>
+
+<section class="surface" style="margin-bottom:20px;">
+  <h2 style="margin:0 0 12px;font-size:16px;font-weight:600;">Send Operational Broadcast</h2>
+  <form method="post" action="{{ url_for('admin.notifications') }}" class="grid" style="gap:12px;max-width:640px;">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <div class="grid grid-2" style="gap:10px;">
+      <div class="form-group">
+        <label class="form-label">Alert Type</label>
+        <select class="form-control" name="notification_type">
+          <option value="SYSTEM_ALERT">System Alert</option>
+          <option value="JOURNEY_REMINDER">Journey Reminder</option>
+          <option value="SCHEDULE_CHANGE">Schedule Change</option>
+          <option value="TRAIN_DELAY">Train Delay</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Title</label>
+        <input class="form-control" type="text" name="title" required placeholder="e.g. Platform Advisory">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Message</label>
+      <textarea class="form-control" name="message" rows="2" required placeholder="Enter message for all active passengers..."></textarea>
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary">Send Broadcast</button>
+    </div>
+  </form>
+</section>
+
+<section class="surface">
+  <h2 style="margin:0 0 12px;font-size:16px;font-weight:600;">Recent Notification Dispatch Log</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>Code</th><th>Type</th><th>Title &amp; Message</th><th>Channel</th><th>Status</th><th>Timestamp</th></tr>
+      </thead>
+      <tbody>
+        {% for n in notifications %}
+          <tr>
+            <td><strong>{{ n.notification_code }}</strong></td>
+            <td><span class="badge">{{ n.notification_type }}</span></td>
+            <td><strong>{{ n.title }}</strong><div style="font-size:12px;color:var(--text-secondary);">{{ n.message }}</div></td>
+            <td style="font-size:12px;">{{ n.channel }}</td>
+            <td><span class="badge badge-success">{{ n.delivery_status }}</span></td>
+            <td style="font-size:12px;">{{ n.sent_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" style="text-align:center;color:var(--text-secondary);">No notifications dispatched yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

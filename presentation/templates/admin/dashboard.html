@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard · {{ app_name }}{% endblock %}
+
+{% block admin_content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Operations Dashboard</h1>
+    <p class="page-subtitle">Live metrics computed directly from SQLite reservation, train, and refund records.</p>
+  </div>
+  <a href="{{ url_for('admin.ai_analytics') }}" class="btn btn-primary btn-sm">
+    <i data-lucide="sparkles" style="width:15px;height:15px;"></i> Open AI Forecast
+  </a>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:20px;">
+  <div class="surface-tight">
+    <div class="kpi-label">Total Passengers</div>
+    <div class="kpi-value">{{ metrics.kpis.total_passengers }}</div>
+  </div>
+  <div class="surface-tight">
+    <div class="kpi-label">Total Trains</div>
+    <div class="kpi-value">{{ metrics.kpis.total_trains }}</div>
+  </div>
+  <div class="surface-tight">
+    <div class="kpi-label">Total Bookings</div>
+    <div class="kpi-value">{{ metrics.kpis.total_bookings }}</div>
+    <div class="kpi-note">Today: {{ metrics.kpis.todays_bookings }}</div>
+  </div>
+  <div class="surface-tight">
+    <div class="kpi-label">Overall Revenue</div>
+    <div class="kpi-value">₹{{ "%.0f"|format(metrics.kpis.overall_revenue) }}</div>
+  </div>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:22px;">
+  <div class="surface-tight">
+    <div class="kpi-label">Confirmed Tickets</div>
+    <div class="kpi-value" style="color:var(--success);">{{ metrics.kpis.confirmed_tickets }}</div>
+  </div>
+  <div class="surface-tight">
+    <div class="kpi-label">Cancelled Tickets</div>
+    <div class="kpi-value" style="color:var(--error);">{{ metrics.kpis.cancelled_tickets }}</div>
+  </div>
+  <div class="surface-tight">
+    <div class="kpi-label">Pending Refunds</div>
+    <div class="kpi-value" style="color:var(--warning);">{{ metrics.kpis.pending_refunds }}</div>
+  </div>
+  <div class="surface-tight">
+    <div class="kpi-label">Train Fleet Status</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+      {% for st, cnt in metrics.train_status_overview.items() %}
+        <span class="badge {{ 'badge-success' if st == 'ACTIVE' else 'badge-warning' }}">{{ st }}: {{ cnt }}</span>
+      {% else %}
+        <span class="badge">No trains</span>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:22px;">
+  <section class="surface">
+    <h2 style="margin:0 0 12px;font-size:16px;font-weight:600;">14-Day Booking Trend</h2>
+    <canvas id="bookingTrendChart" height="170"></canvas>
+  </section>
+  <section class="surface">
+    <h2 style="margin:0 0 12px;font-size:16px;font-weight:600;">Class-Wise Seat Occupancy (%)</h2>
+    <canvas id="classOccupancyChart" height="170"></canvas>
+  </section>
+</div>
+
+<div class="grid grid-2">
+  <section class="surface">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 style="margin:0;font-size:16px;font-weight:600;">Recent Bookings</h2>
+      <a href="{{ url_for('admin.reservations') }}" style="font-size:13px;">View all</a>
+    </div>
+    {% if metrics.recent_bookings %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Booking</th><th>Train</th><th>Class</th><th>Fare</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {% for b in metrics.recent_bookings %}
+              <tr>
+                <td><strong>{{ b.booking_code }}</strong><div style="font-size:12px;color:var(--text-secondary);">{{ b.passenger_name_snapshot }}</div></td>
+                <td>{{ b.schedule.train.train_number }}</td>
+                <td>{{ b.travel_class }}</td>
+                <td>₹{{ "%.0f"|format(b.total_fare) }}</td>
+                <td><span class="badge {{ 'badge-success' if b.status == 'CONFIRMED' else 'badge-error' }}">{{ b.status }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color:var(--text-secondary);margin:0;">No bookings recorded yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="surface">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 style="margin:0;font-size:16px;font-weight:600;">Recent Cancellations</h2>
+      <a href="{{ url_for('admin.cancellations') }}" style="font-size:13px;">Manage refunds</a>
+    </div>
+    {% if metrics.recent_cancellations %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Code</th><th>Train</th><th>Refund</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {% for c in metrics.recent_cancellations %}
+              <tr>
+                <td><strong>{{ c.cancellation_code }}</strong></td>
+                <td>{{ c.booking.schedule.train.train_number }}</td>
+                <td>₹{{ "%.2f"|format(c.refund_amount) }}</td>
+                <td>
+                  {% if c.refund %}
+                    <span class="badge {{ 'badge-success' if c.refund.status == 'PROCESSED' else 'badge-warning' }}">{{ c.refund.status }}</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color:var(--text-secondary);margin:0;">No cancellations recorded.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (!window.Chart) return;
+
+  const trendCtx = document.getElementById("bookingTrendChart");
+  if (trendCtx) {
+    new Chart(trendCtx, {
+      type: "line",
+      data: {
+        labels: {{ metrics.booking_trend.labels | tojson }},
+        datasets: [{
+          label: "Bookings",
+          data: {{ metrics.booking_trend.counts | tojson }},
+          borderColor: "#2563EB",
+          backgroundColor: "rgba(37, 99, 235, 0.08)",
+          fill: true,
+          tension: 0.25
+        }]
+      },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+  }
+
+  const occCtx = document.getElementById("classOccupancyChart");
+  const occData = {{ metrics.class_occupancy | tojson }};
+  if (occCtx) {
+    new Chart(occCtx, {
+      type: "bar",
+      data: {
+        labels: occData.map(x => x.travel_class),
+        datasets: [{
+          label: "Occupancy %",
+          data: occData.map(x => x.occupancy_pct),
+          backgroundColor: "#2563EB",
+          borderRadius: 6
+        }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, max: 100 } }
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

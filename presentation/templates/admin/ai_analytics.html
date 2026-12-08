@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}AI Analytics &amp; Scheduling · {{ app_name }}{% endblock %}
+
+{% block admin_content %}
+<div class="breadcrumbs">
+  <a href="{{ url_for('admin.dashboard') }}">Dashboard</a>
+  <span>/</span>
+  <span>AI Analytics</span>
+</div>
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">AI Demand Prediction &amp; Schedule Recommendations</h1>
+    <p class="page-subtitle">Advisory forecasting powered by Pandas and Scikit-learn. Real train schedules are never altered automatically.</p>
+  </div>
+  <form method="post" action="{{ url_for('admin.ai_analytics') }}" style="display:flex;gap:8px;align-items:center;margin:0;">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <select class="form-control" name="horizon" style="width:150px;height:34px;">
+      <option value="7" {{ 'selected' if horizon == 7 }}>Next 7 days</option>
+      <option value="14" {{ 'selected' if horizon == 14 }}>Next 14 days</option>
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Run &amp; Save Forecast</button>
+  </form>
+</div>
+
+<div class="alert alert-info">
+  <i data-lucide="info" style="width:18px;height:18px;flex-shrink:0;margin-top:2px;"></i>
+  <div>
+    <strong>Data Provenance &amp; Model Mode:</strong> {{ forecast.data_source_label }} ·
+    Live Bookings: <strong>{{ forecast.actual_booking_count }}</strong> ·
+    Sample Historical Bookings: <strong>{{ forecast.sample_booking_count }}</strong> ·
+    Model: <span class="badge badge-primary">{{ forecast.model_mode }}</span>
+  </div>
+</div>
+
+<div class="grid grid-4" style="margin-bottom:20px;">
+  <div class="surface-tight">
+    <div class="kpi-label">Training Observations</div>
+    <div class="kpi-value">{{ forecast.training_observations }}</div>
+  </div>
+  <div class="surface-tight">
+    <div class="kpi-label">Holdout MAE</div>
+    <div class="kpi-value">{{ forecast.evaluation_metrics.mae if forecast.evaluation_metrics.available else 'N/A' }}</div>
+    <div class="kpi-note">{{ 'Mean Absolute Error' if forecast.evaluation_metrics.available else 'Baseline mode active' }}</div>
+  </div>
+  <div class="surface-tight">
+    <div class="kpi-label">Holdout RMSE</div>
+    <div class="kpi-value">{{ forecast.evaluation_metrics.rmse if forecast.evaluation_metrics.available else 'N/A' }}</div>
+  </div>
+  <div class="surface-tight">
+    <div class="kpi-label">Model R² Score</div>
+    <div class="kpi-value">{{ forecast.evaluation_metrics.r2 if forecast.evaluation_metrics.available else 'N/A' }}</div>
+  </div>
+</div>
+
+{% if not forecast.evaluation_metrics.available %}
+  <div class="alert alert-warning">{{ forecast.evaluation_metrics.reason }}</div>
+{% endif %}
+
+<div class="grid grid-2" style="margin-bottom:22px;">
+  <section class="surface">
+    <h2 style="margin:0 0 12px;font-size:16px;font-weight:600;">Historical vs Predicted Demand Trend</h2>
+    <canvas id="aiDemandChart" height="175"></canvas>
+  </section>
+
+  <section class="surface">
+    <h2 style="margin:0 0 12px;font-size:16px;font-weight:600;">Advisory Schedule Recommendations</h2>
+    {% if forecast.recommendations %}
+      <div class="grid" style="gap:10px;">
+        {% for rec in forecast.recommendations %}
+          <div class="surface-tight" style="border-left:3px solid {{ 'var(--error)' if rec.priority == 'HIGH' else 'var(--text-secondary)' }};">
+            <div style="display:flex;justify-content:space-between;margin-bottom:4px;">
+              <span class="badge {{ 'badge-error' if rec.priority == 'HIGH' else 'badge' }}">{{ rec.priority }} PRIORITY · ADVISORY ONLY</span>
+              <span style="font-size:12px;color:var(--text-secondary);">{{ rec.occupancy_pct }}% projected</span>
+            </div>
+            <div style="font-size:13px;">{{ rec.advisory_message }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="color:var(--text-secondary);margin:0;">No capacity anomalies detected in the selected forecast window.</p>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid grid-2" style="margin-bottom:22px;">
+  <section class="surface">
+    <h2 style="margin:0 0 12px;font-size:16px;font-weight:600;">High-Demand Routes</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Route</th><th>Date</th><th>Class</th><th>Predicted</th><th>Occupancy</th></tr></thead>
+        <tbody>
+          {% for r in forecast.high_demand_routes %}
+            <tr>
+              <td>{{ r.route }} ({{ r.train_number }})</td>
+              <td>{{ r.journey_date }}</td>
+              <td>{{ r.travel_class }}</td>
+              <td>{{ r.predicted_demand }} / {{ r.capacity }}</td>
+              <td><span class="badge badge-error">{{ r.occupancy_pct }}%</span></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" style="color:var(--text-secondary);">No high-demand routes above threshold.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="surface">
+    <h2 style="margin:0 0 12px;font-size:16px;font-weight:600;">Low-Demand Routes</h2>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Route</th><th>Date</th><th>Class</th><th>Predicted</th><th>Occupancy</th></tr></thead>
+        <tbody>
+          {% for r in forecast.low_demand_routes %}
+            <tr>
+              <td>{{ r.route }} ({{ r.train_number }})</td>
+              <td>{{ r.journey_date }}</td>
+              <td>{{ r.travel_class }}</td>
+              <td>{{ r.predicted_demand }} / {{ r.capacity }}</td>
+              <td><span class="badge">{{ r.occupancy_pct }}%</span></td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" style="color:var(--text-secondary);">No predictions available.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (!window.Chart) return;
+  const ctx = document.getElementById("aiDemandChart");
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: "line",
+    data: {
+      labels: {{ forecast.trend_series.labels | tojson }},
+      datasets: [
+        {
+          label: "Historical Bookings",
+          data: {{ forecast.trend_series.historical | tojson }},
+          borderColor: "#1D1D1F",
+          backgroundColor: "rgba(29, 29, 31, 0.06)",
+          tension: 0.2
+        },
+        {
+          label: "Predicted Demand",
+          data: {{ forecast.trend_series.predicted | tojson }},
+          borderColor: "#2563EB",
+          borderDash: [5, 5],
+          backgroundColor: "rgba(37, 99, 235, 0.08)",
+          tension: 0.2
+        }
+      ]
+    },
+    options: { scales: { y: { beginAtZero: true } } }
+  });
+});
+</script>
+{% endblock %}
